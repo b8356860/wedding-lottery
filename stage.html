@@ -153,8 +153,8 @@
       <p>🎵 盲猜歌單即時戰況 EQ・點擊正在演唱的歌曲即可開獎</p>
     </div>
     <div class="controls">
-      <div id="totalPill" class="stat-pill">總下注：- 票</div>
-      <button id="lockBtn" class="lock-btn open" onclick="requestToggleLock()">🟢 開放下注中（點擊封箱）</button>
+      <div id="totalPill" class="stat-pill">總票數：- 票</div>
+      <button id="lockBtn" class="lock-btn open" onclick="requestToggleLock()">🟢 開放投票中（點擊封箱）</button>
     </div>
   </div>
 
@@ -218,7 +218,7 @@
         lockBtn.textContent = "🔒 已封箱截止（點擊重開）";
       } else {
         lockBtn.className = "lock-btn open";
-        lockBtn.textContent = "🟢 開放下注中（點擊封箱）";
+        lockBtn.textContent = "🟢 開放投票中（點擊封箱）";
       }
     }
 
@@ -238,7 +238,7 @@
 
     function renderStage(data) {
       statsData = data;
-      document.getElementById("totalPill").textContent = "總下注：" + data.totalBets + " 票";
+      document.getElementById("totalPill").textContent = "總票數：" + data.totalBets + " 票";
 
       const lockBtn = document.getElementById("lockBtn");
       if (data.isLocked) {
@@ -246,7 +246,7 @@
         lockBtn.textContent = "🔒 已封箱截止（點擊重開）";
       } else {
         lockBtn.className = "lock-btn open";
-        lockBtn.textContent = "🟢 開放下注中（點擊封箱）";
+        lockBtn.textContent = "🟢 開放投票中（點擊封箱）";
       }
 
       let maxVotes = 1;
@@ -355,7 +355,7 @@
       activeSong = song;
       document.getElementById("drawSongTitle").textContent = song.id + ". " + song.title;
       const prefix = song.artist ? song.artist + " ｜ " : "";
-      document.getElementById("drawSongSub").textContent = prefix + "本曲共 " + song.count + " 人下注";
+      document.getElementById("drawSongSub").textContent = prefix + "本曲共 " + song.count + " 人投票";
 
       const slotBox = document.getElementById("slotBox");
       const slotName = document.getElementById("slotName");
@@ -370,7 +370,7 @@
         btn.textContent = "🔒 尚未封箱截止";
       } else {
         slotBox.className = "slot-box";
-        slotName.textContent = song.count === 0 ? "⚡ 本曲 0 人下注" : "準備抽獎 ✨";
+        slotName.textContent = song.count === 0 ? "⚡ 本曲 0 人投票" : "準備抽獎 ✨";
         btn.disabled = false;
         btn.onclick = executeDraw;
         btn.textContent = song.count === 0 ? "⚡ 顯示搶答送禮提示" : "🎰 現場隨機抽 1 位幸運兒";
@@ -406,7 +406,7 @@
 
           if (res.empty) {
             slotBox.className = "slot-box empty-alert";
-            slotName.textContent = "⚡ 0 人下注！啟動【現場搶答送禮】！";
+            slotName.textContent = "⚡ 0 人投票！啟動【現場搶答送禮】！";
             btn.disabled = false;
             btn.textContent = "關閉視窗";
             btn.onclick = closeDrawModal;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>盲猜歌單下注｜來坐！2026 嘉義限定</title>
+  <title>盲猜歌單投票｜來坐！2026 嘉義限定</title>
   <style>
     :root {
       --bg-deep: #060d21;
@@ -157,7 +157,7 @@
     <div class="hero">
       <div class="hero-tag">2026.12.20 CHIAYI LIVE SHOW</div>
       <h1>來坐！嘉義限定｜凱翔 × 鈺婷</h1>
-      <div class="hero-sub">🎵 盲猜歌單抽獎・點選看好的歌曲下注</div>
+      <div class="hero-sub">🎵 盲猜歌單抽獎・點選看好的歌曲投票</div>
     </div>
 
     <div class="status-bar">
@@ -169,7 +169,7 @@
     </div>
 
     <div class="rule-tip">
-      <strong>玩法說明：</strong>老師今天只會從 20 首歌中演唱 <strong>8～10 首</strong>！唱到哪首就從該曲名單抽出 1 位幸運兒。可先看即時人氣打心理戰，點擊歌曲即可下注（<strong>可幫同桌長輩代投</strong>）。
+      <strong>玩法說明：</strong>老師今天只會從 20 首歌中演唱 <strong>8～10 首</strong>！唱到哪首就從該曲名單抽出 1 位幸運兒。可先看即時人氣打心理戰，點擊歌曲即可投票（<strong>可幫同桌長輩代投</strong>）。
     </div>
 
     <div id="songList" class="song-list">
@@ -180,7 +180,7 @@
   <div id="betModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event)">
     <div class="modal-sheet">
       <div class="modal-header">
-        <div class="modal-title">✨ 確認下注曲目</div>
+        <div class="modal-title">✨ 確認投票曲目</div>
         <button class="close-btn" onclick="closeModal()">✕</button>
       </div>
 
@@ -203,7 +203,7 @@
           <input id="nameInput" type="text" class="form-control" placeholder="請輸入您的姓名（例：王小明）" maxlength="20">
         </div>
 
-        <button id="submitBtn" class="btn-primary" onclick="handleSubmit()">確認送出下注 🎵</button>
+        <button id="submitBtn" class="btn-primary" onclick="handleSubmit()">確認送出投票 🎵</button>
       </div>
 
       <div id="msgBox" class="msg-box"></div>
@@ -267,7 +267,7 @@
         badge.textContent = "🔒 已封箱截止";
       } else {
         badge.className = "badge open";
-        badge.textContent = "🟢 開放下注中";
+        badge.textContent = "🟢 開放投票中";
       }
       document.getElementById("totalVotes").textContent = "總票數：" + data.totalBets + " 票";
 
@@ -311,7 +311,7 @@
       selectedSong = song;
       document.getElementById("modalSongTitle").textContent = song.id + ". " + song.title;
       const prefix = song.artist ? song.artist + " ｜ " : "";
-      document.getElementById("modalSongMeta").textContent = prefix + "目前已有 " + song.count + " 人下注";
+      document.getElementById("modalSongMeta").textContent = prefix + "目前已有 " + song.count + " 人投票";
 
       const msgBox = document.getElementById("msgBox");
       msgBox.className = "msg-box";
@@ -321,11 +321,11 @@
       if (currentStats && currentStats.isLocked) {
         document.getElementById("formArea").style.display = "none";
         msgBox.className = "msg-box error";
-        msgBox.textContent = "🔒 本次活動已經封箱截止下注！請鎖定大螢幕等待開獎結果。";
+        msgBox.textContent = "🔒 本次活動已經封箱截止投票！請鎖定大螢幕等待開獎結果。";
       } else {
         document.getElementById("formArea").style.display = "block";
         document.getElementById("submitBtn").disabled = false;
-        document.getElementById("submitBtn").textContent = "確認送出下注 🎵";
+        document.getElementById("submitBtn").textContent = "確認送出投票 🎵";
       }
 
       document.getElementById("betModal").classList.add("show");
@@ -368,13 +368,13 @@
           loadStats();
         } else {
           btn.disabled = false;
-          btn.textContent = "確認送出下注 🎵";
+          btn.textContent = "確認送出投票 🎵";
           msgBox.className = "msg-box error";
           msgBox.textContent = "⚠️ " + res.message;
         }
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = "確認送出下注 🎵";
+        btn.textContent = "確認送出投票 🎵";
         msgBox.className = "msg-box error";
         msgBox.textContent = "連線異常，請再按一次送出：" + err.message;
       }
