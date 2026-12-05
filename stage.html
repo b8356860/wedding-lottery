@@ -207,9 +207,28 @@
       return await res.json();
     }
 
+    let isTogglingLock = false;
+    let statsRequestSeq = 0;
+
+    function updateLockButton(isLocked) {
+      const lockBtn = document.getElementById("lockBtn");
+      lockBtn.disabled = false;
+      if (isLocked) {
+        lockBtn.className = "lock-btn locked";
+        lockBtn.textContent = "🔒 已封箱截止（點擊重開）";
+      } else {
+        lockBtn.className = "lock-btn open";
+        lockBtn.textContent = "🟢 開放下注中（點擊封箱）";
+      }
+    }
+
     async function loadStageStats() {
+      if (isTogglingLock) return;
+      const mySeq = ++statsRequestSeq;
       try {
         const data = await callApi({ action: "stats" });
+        // 捨棄在封箱前發出的過期背景回應，避免把按鈕蓋回舊狀態
+        if (mySeq !== statsRequestSeq || isTogglingLock) return;
         if (data && data.songs) renderStage(data);
       } catch (err) {
         document.getElementById("totalPill").textContent = "載入失敗";
@@ -310,10 +329,25 @@
 
     function requestToggleLock() {
       requireAdmin(async function() {
+        const lockBtn = document.getElementById("lockBtn");
+        isTogglingLock = true;
+        statsRequestSeq++;
+        lockBtn.disabled = true;
+        lockBtn.textContent = "⏳ 切換狀態中...";
+
         try {
           const res = await callApi({ action: "toggleLock", pin: adminPin });
-          if (res.success) loadStageStats();
-        } catch (err) {}
+          if (res && res.success) {
+            if (statsData) statsData.isLocked = res.isLocked;
+            updateLockButton(res.isLocked);
+          } else {
+            updateLockButton(statsData ? statsData.isLocked : false);
+          }
+        } catch (err) {
+          updateLockButton(statsData ? statsData.isLocked : false);
+        } finally {
+          isTogglingLock = false;
+        }
       });
     }
 
