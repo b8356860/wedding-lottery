@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>盲猜歌單下注｜來坐！2026 嘉義限定</title>
+  <style>
+    :root {
+      --bg-deep: #060d21;
+      --bg-card: rgba(16, 28, 60, 0.78);
+      --gold: #e6c687;
+      --gold-bright: #fae3b0;
+      --gold-dim: rgba(230, 198, 135, 0.35);
+      --cyan-glow: #66d9ff;
+      --text-main: #f4f6fc;
+      --text-sub: #a9b6d6;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0 0 40px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(102, 217, 255, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(230, 198, 135, 0.16) 0%, transparent 42%),
+        radial-gradient(2px 2px at 20% 30%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 75% 15%, var(--gold-bright), transparent),
+        radial-gradient(1.5px 1.5px at 50% 60%, #fff, transparent),
+        radial-gradient(2px 2px at 88% 72%, var(--cyan-glow), transparent),
+        linear-gradient(180deg, #060d21 0%, #0b1736 55%, #060c1f 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 540px; margin: 0 auto; padding: 18px 14px; }
+
+    .hero {
+      text-align: center;
+      padding: 18px 14px 16px;
+      border: 1px solid var(--gold-dim);
+      border-radius: 16px;
+      background: linear-gradient(160deg, rgba(18, 33, 72, 0.9), rgba(8, 15, 36, 0.92));
+      box-shadow: 0 0 24px rgba(230, 198, 135, 0.14), inset 0 0 18px rgba(102, 217, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 10%; right: 10%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+    }
+    .hero-tag { font-size: 11px; letter-spacing: 2.5px; color: var(--cyan-glow); margin-bottom: 6px; }
+    .hero h1 { margin: 0; font-size: 22px; letter-spacing: 1.5px; color: var(--gold-bright); text-shadow: 0 0 12px rgba(230, 198, 135, 0.45); }
+    .hero-sub { margin: 6px 0 0; font-size: 13px; color: var(--text-sub); }
+
+    .status-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 10px 14px; border-radius: 12px;
+      background: rgba(15, 28, 62, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 14px; font-size: 13px;
+    }
+    .badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    .badge.open { background: rgba(76, 217, 100, 0.16); color: #7dff92; border: 1px solid rgba(76, 217, 100, 0.45); }
+    .badge.locked { background: rgba(255, 107, 107, 0.16); color: #ff9494; border: 1px solid rgba(255, 107, 107, 0.45); }
+    .refresh-btn { background: transparent; border: 1px solid var(--gold-dim); color: var(--gold); border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+
+    .rule-tip {
+      font-size: 12.5px; color: var(--text-sub); line-height: 1.55;
+      background: rgba(230, 198, 135, 0.08);
+      border-left: 3px solid var(--gold);
+      padding: 9px 12px; border-radius: 0 10px 10px 0; margin-bottom: 16px;
+    }
+    .rule-tip strong { color: var(--gold-bright); }
+
+    .song-list { display: flex; flex-direction: column; gap: 10px; }
+    .song-card {
+      background: var(--bg-card); border: 1px solid rgba(230, 198, 135, 0.22);
+      border-radius: 14px; padding: 13px 14px; cursor: pointer;
+      transition: transform 0.12s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .song-card:active { transform: scale(0.985); }
+    .song-card.drawn {
+      border-color: rgba(102, 217, 255, 0.5);
+      background: linear-gradient(135deg, rgba(20, 42, 82, 0.85), rgba(14, 24, 52, 0.88));
+    }
+
+    .song-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .song-info { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+    .song-num { font-size: 13px; font-weight: 800; color: var(--gold); flex-shrink: 0; }
+    .song-title { font-size: 16px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .song-artist { font-size: 12px; color: var(--text-sub); margin-left: 26px; margin-top: -4px; margin-bottom: 8px; }
+    .song-votes { font-size: 13px; font-weight: 700; color: var(--gold-bright); flex-shrink: 0; }
+    .drawn-pill { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 6px; background: rgba(102, 217, 255, 0.2); color: var(--cyan-glow); margin-left: 6px; vertical-align: middle; }
+
+    .bar-track { width: 100%; height: 8px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3a86ff, var(--cyan-glow), var(--gold-bright)); box-shadow: 0 0 8px rgba(230, 198, 135, 0.5); transition: width 0.5s ease; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+      display: none; align-items: flex-end; justify-content: center; z-index: 100;
+    }
+    .modal-backdrop.show { display: flex; }
+
+    .modal-sheet {
+      width: 100%; max-width: 540px;
+      background: linear-gradient(180deg, #122149 0%, #09122b 100%);
+      border-top: 2px solid var(--gold); border-radius: 22px 22px 0 0;
+      padding: 22px 20px 28px; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+      animation: slideUp 0.22s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-title { font-size: 14px; color: var(--cyan-glow); letter-spacing: 1px; }
+    .close-btn { background: rgba(255,255,255,0.1); border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+    .selected-song-box { padding: 12px 14px; border-radius: 12px; background: rgba(230, 198, 135, 0.12); border: 1px solid var(--gold-dim); margin-bottom: 16px; }
+    .selected-song-box .name { font-size: 19px; font-weight: 800; color: var(--gold-bright); }
+    .selected-song-box .sub { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; color: var(--gold); margin-bottom: 6px; font-weight: 600; }
+    .form-control {
+      width: 100%; padding: 13px 14px; border-radius: 12px;
+      border: 1px solid rgba(230, 198, 135, 0.35);
+      background: rgba(6, 13, 33, 0.85); color: #fff; font-size: 16px; outline: none;
+    }
+    .form-control:focus { border-color: var(--gold-bright); box-shadow: 0 0 10px rgba(230, 198, 135, 0.3); }
+
+    .btn-primary {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      font-size: 16px; font-weight: 800; letter-spacing: 1px; color: #09122b;
+      background: linear-gradient(135deg, #f5dfa8 0%, #d4af5f 100%);
+      box-shadow: 0 4px 18px rgba(230, 198, 135, 0.4); cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary {
+      width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px;
+      border: 1px solid var(--gold-dim); background: transparent;
+      color: var(--gold-bright); font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+
+    .msg-box { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.5; display: none; }
+    .msg-box.error { display: block; background: rgba(255, 107, 107, 0.15); border: 1px solid rgba(255, 107, 107, 0.5); color: #ffb3b3; }
+    .msg-box.success { display: block; background: rgba(76, 217, 100, 0.15); border: 1px solid rgba(76, 217, 100, 0.5); color: #a6ffba; }
+    .loading-text { text-align: center; padding: 40px 10px; color: var(--gold); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <div class="hero-tag">2026.12.20 CHIAYI LIVE SHOW</div>
+      <h1>來坐！嘉義限定｜凱翔 × 鈺婷</h1>
+      <div class="hero-sub">🎵 盲猜歌單抽獎・點選看好的歌曲下注</div>
+    </div>
+
+    <div class="status-bar">
+      <div>
+        <span id="statusBadge" class="badge open">讀取中...</span>
+        <span id="totalVotes" style="margin-left:8px; color:var(--gold-bright); font-weight:700;">總票數：-</span>
+      </div>
+      <button class="refresh-btn" onclick="loadStats()">↻ 更新戰況</button>
+    </div>
+
+    <div class="rule-tip">
+      <strong>玩法說明：</strong>老師今天只會從 20 首歌中演唱 <strong>8～10 首</strong>！唱到哪首就從該曲名單抽出 1 位幸運兒。可先看即時人氣打心理戰，點擊歌曲即可下注（<strong>可幫同桌長輩代投</strong>）。
+    </div>
+
+    <div id="songList" class="song-list">
+      <div class="loading-text">✨ 正在載入 20 首候選歌單與即時戰況...</div>
+    </div>
+  </div>
+
+  <div id="betModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">✨ 確認下注曲目</div>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+
+      <div class="selected-song-box">
+        <div id="modalSongTitle" class="name">-</div>
+        <div id="modalSongMeta" class="sub">-</div>
+      </div>
+
+      <div id="formArea">
+        <div class="form-group">
+          <label for="tableSelect">您的桌次（嘉義小原旗艦館）</label>
+          <select id="tableSelect" class="form-control">
+            <option value="">請選擇桌次</option>
+            <option value="主桌">主桌</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="nameInput">賓客姓名（每人限投 1 票）</label>
+          <input id="nameInput" type="text" class="form-control" placeholder="請輸入您的姓名（例：王小明）" maxlength="20">
+        </div>
+
+        <button id="submitBtn" class="btn-primary" onclick="handleSubmit()">確認送出下注 🎵</button>
+      </div>
+
+      <div id="msgBox" class="msg-box"></div>
+
+      <div id="afterSuccessArea" style="display:none;">
+        <button class="btn-primary" onclick="betForAnother()">👨‍👩‍👧 幫同桌親友／長輩代投下一票</button>
+        <button class="btn-secondary" onclick="closeModal()">回到即時戰況</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ★ 請將下方替換成你 GAS 部署的 /exec 網址
+    const GAS_API_URL = "貼上你的_GAS_exec_網址";
+
+    let currentStats = null;
+    let selectedSong = null;
+
+    (function initTables() {
+      const sel = document.getElementById("tableSelect");
+      for (let i = 1; i <= 22; i++) {
+        const opt = document.createElement("option");
+        opt.value = "第 " + i + " 桌";
+        opt.textContent = "第 " + i + " 桌";
+        sel.appendChild(opt);
+      }
+      try {
+        const savedTable = localStorage.getItem("wedding_bet_table");
+        if (savedTable) sel.value = savedTable;
+      } catch (e) {}
+    })();
+
+    async function callApi(params) {
+      const qs = new URLSearchParams(params);
+      qs.set("_t", String(Date.now()));
+      const res = await fetch(GAS_API_URL + "?" + qs.toString(), { method: "GET", redirect: "follow" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    }
+
+    async function loadStats() {
+      try {
+        const data = await callApi({ action: "stats" });
+        if (data && data.songs) {
+          renderStats(data);
+        } else {
+          throw new Error((data && data.message) || "無法解析歌單資料");
+        }
+      } catch (err) {
+        document.getElementById("songList").innerHTML =
+          '<div class="loading-text" style="color:#ff9494;">載入失敗，請點擊上方「更新戰況」重試<br><small>' +
+          escapeHtml(err.message) + '</small></div>';
+      }
+    }
+
+    function renderStats(data) {
+      currentStats = data;
+      const badge = document.getElementById("statusBadge");
+      if (data.isLocked) {
+        badge.className = "badge locked";
+        badge.textContent = "🔒 已封箱截止";
+      } else {
+        badge.className = "badge open";
+        badge.textContent = "🟢 開放下注中";
+      }
+      document.getElementById("totalVotes").textContent = "總票數：" + data.totalBets + " 票";
+
+      let maxCount = 1;
+      for (let i = 0; i < data.songs.length; i++) {
+        if (data.songs[i].count > maxCount) maxCount = data.songs[i].count;
+      }
+
+      const container = document.getElementById("songList");
+      container.innerHTML = "";
+
+      data.songs.forEach(function(song) {
+        const pct = Math.round((song.count / maxCount) * 100);
+        const barWidth = song.count > 0 ? Math.max(6, pct) : 0;
+        const isDrawn = song.winners && song.winners.length > 0;
+        const drawnHtml = isDrawn ? '<span class="drawn-pill">🎤 已開獎</span>' : '';
+        const artistHtml = song.artist ? '<div class="song-artist">' + escapeHtml(song.artist) + '</div>' : '';
+
+        const card = document.createElement("div");
+        card.className = "song-card" + (isDrawn ? " drawn" : "");
+        card.onclick = function() { openModal(song); };
+
+        card.innerHTML =
+          '<div class="song-top">' +
+            '<div class="song-info">' +
+              '<span class="song-num">' + escapeHtml(song.id) + '</span>' +
+              '<span class="song-title">' + escapeHtml(song.title) + drawnHtml + '</span>' +
+            '</div>' +
+            '<div class="song-votes">' + song.count + ' 票</div>' +
+          '</div>' +
+          artistHtml +
+          '<div class="bar-track">' +
+            '<div class="bar-fill" style="width:' + barWidth + '%"></div>' +
+          '</div>';
+
+        container.appendChild(card);
+      });
+    }
+
+    function openModal(song) {
+      selectedSong = song;
+      document.getElementById("modalSongTitle").textContent = song.id + ". " + song.title;
+      const prefix = song.artist ? song.artist + " ｜ " : "";
+      document.getElementById("modalSongMeta").textContent = prefix + "目前已有 " + song.count + " 人下注";
+
+      const msgBox = document.getElementById("msgBox");
+      msgBox.className = "msg-box";
+      msgBox.textContent = "";
+      document.getElementById("afterSuccessArea").style.display = "none";
+
+      if (currentStats && currentStats.isLocked) {
+        document.getElementById("formArea").style.display = "none";
+        msgBox.className = "msg-box error";
+        msgBox.textContent = "🔒 本次活動已經封箱截止下注！請鎖定大螢幕等待開獎結果。";
+      } else {
+        document.getElementById("formArea").style.display = "block";
+        document.getElementById("submitBtn").disabled = false;
+        document.getElementById("submitBtn").textContent = "確認送出下注 🎵";
+      }
+
+      document.getElementById("betModal").classList.add("show");
+    }
+
+    function closeModal() { document.getElementById("betModal").classList.remove("show"); }
+    function closeModalOnBackdrop(e) { if (e.target.id === "betModal") closeModal(); }
+
+    async function handleSubmit() {
+      const table = document.getElementById("tableSelect").value;
+      const name = document.getElementById("nameInput").value.trim();
+      const msgBox = document.getElementById("msgBox");
+      const btn = document.getElementById("submitBtn");
+
+      if (!table) {
+        msgBox.className = "msg-box error";
+        msgBox.textContent = "請先選擇您的「桌次」喔！";
+        return;
+      }
+      if (!name) {
+        msgBox.className = "msg-box error";
+        msgBox.textContent = "請輸入您的「姓名」喔！";
+        return;
+      }
+
+      try { localStorage.setItem("wedding_bet_table", table); } catch (e) {}
+
+      btn.disabled = true;
+      btn.textContent = "✨ 星光傳送中，請稍候...";
+      msgBox.className = "msg-box";
+
+      try {
+        const res = await callApi({ action: "bet", table: table, name: name, songId: selectedSong.id });
+        if (res.success) {
+          document.getElementById("formArea").style.display = "none";
+          msgBox.className = "msg-box success";
+          msgBox.textContent = "🎉 " + res.message;
+          document.getElementById("afterSuccessArea").style.display = "block";
+          document.getElementById("nameInput").value = "";
+          loadStats();
+        } else {
+          btn.disabled = false;
+          btn.textContent = "確認送出下注 🎵";
+          msgBox.className = "msg-box error";
+          msgBox.textContent = "⚠️ " + res.message;
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "確認送出下注 🎵";
+        msgBox.className = "msg-box error";
+        msgBox.textContent = "連線異常，請再按一次送出：" + err.message;
+      }
+    }
+
+    function betForAnother() {
+      document.getElementById("nameInput").value = "";
+      closeModal();
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = String(str || "");
+      return div.innerHTML;
+    }
+
+    loadStats();
+    setInterval(function() {
+      if (!document.getElementById("betModal").classList.contains("show")) {
+        loadStats();
+      }
+    }, 10000);
+  </script>
+</body>
+</html>
