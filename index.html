@@ -393,10 +393,10 @@
 
     loadStats();
     setInterval(function() {
-      if (!document.getElementById("betModal").classList.contains("show")) {
+      if (!document.hidden && !document.getElementById("betModal").classList.contains("show")) {
         loadStats();
       }
-    }, 10000);
+    }, 35000);
   </script>
 </body>
 </html>
