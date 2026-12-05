@@ -324,14 +324,23 @@
       document.getElementById("drawSongSub").textContent = prefix + "本曲共 " + song.count + " 人下注";
 
       const slotBox = document.getElementById("slotBox");
-      slotBox.className = "slot-box";
-      document.getElementById("slotName").textContent =
-        song.count === 0 ? "⚡ 本曲 0 人下注" : "準備抽獎 ✨";
-
+      const slotName = document.getElementById("slotName");
       const btn = document.getElementById("startDrawBtn");
-      btn.disabled = false;
-      btn.onclick = executeDraw;
-      btn.textContent = song.count === 0 ? "⚡ 顯示搶答送禮提示" : "🎰 現場隨機抽 1 位幸運兒";
+
+      // ★ 新增：未封箱時鎖住開獎按鈕並顯示提醒
+      if (!statsData || !statsData.isLocked) {
+        slotBox.className = "slot-box empty-alert";
+        slotName.textContent = "🔒 尚未封箱，請先點右上角封箱後再開獎";
+        btn.disabled = true;
+        btn.onclick = null;
+        btn.textContent = "🔒 尚未封箱截止";
+      } else {
+        slotBox.className = "slot-box";
+        slotName.textContent = song.count === 0 ? "⚡ 本曲 0 人下注" : "準備抽獎 ✨";
+        btn.disabled = false;
+        btn.onclick = executeDraw;
+        btn.textContent = song.count === 0 ? "⚡ 顯示搶答送禮提示" : "🎰 現場隨機抽 1 位幸運兒";
+      }
 
       document.getElementById("drawOverlay").classList.add("show");
     }
