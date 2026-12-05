@@ -464,7 +464,8 @@
             slotBox.className = "slot-box winner-reveal";
             slotName.textContent = "🎉 " + apiResult.winner.table + " " + apiResult.winner.name + " 🎉";
             btn.disabled = false;
-            btn.textContent = "再抽一位（或點右上角關閉）";
+            btn.textContent = "關閉";
+            btn.onclick = closeDrawModal;
 
             if (statsData) {
               if (!statsData.winners) statsData.winners = [];
