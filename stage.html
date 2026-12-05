@@ -386,7 +386,7 @@
     }
 
     const LOADING_PHRASES = [
-      "🎰 鎖定該曲下注名單中...",
+      "🎰 鎖定該曲投票名單中...",
       "🥁 命運轉盤轉動中...",
       "✨ 誰是這首歌的幸運兒？",
       "🎶 準備揭曉幸運得主..."
@@ -462,7 +462,7 @@
             clearInterval(rollTimer);
             rollTimer = null;
             slotBox.className = "slot-box empty-alert";
-            slotName.textContent = "⚡ 0 人下注！啟動【現場搶答送禮】！";
+            slotName.textContent = "⚡ 0 人投票！啟動【現場搶答送禮】！";
             btn.disabled = false;
             btn.textContent = "關閉";
             btn.onclick = closeDrawModal;
