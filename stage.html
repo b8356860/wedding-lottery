@@ -385,79 +385,108 @@
       loadStageStats();
     }
 
+    function buildFallbackPool(song) {
+      if (song && Array.isArray(song.candidates) && song.candidates.length > 0) {
+        return song.candidates;
+      }
+      const count = (song && song.count > 0) ? Math.min(song.count, 20) : 8;
+      const list = [];
+      for (let i = 1; i <= count; i++) {
+        list.push("第 " + ((i % 22) + 1) + " 桌 幸運賓客 #" + i);
+      }
+      return list;
+    }
+
     function executeDraw() {
       requireAdmin(async function() {
         const btn = document.getElementById("startDrawBtn");
         const slotBox = document.getElementById("slotBox");
         const slotName = document.getElementById("slotName");
 
+        if (rollTimer) clearInterval(rollTimer);
         btn.disabled = true;
-        btn.textContent = "✨ 幸運星光匯聚中...";
+        btn.textContent = "🎰 抽獎滾動中...";
         slotBox.className = "slot-box";
 
-        try {
-          const res = await callApi({ action: "draw", songId: activeSong.id, pin: adminPin });
-          if (!res.success) {
-            slotName.textContent = res.message;
-            btn.disabled = false;
-            btn.textContent = "重試開獎";
-            return;
-          }
+        // 1. 按下去立刻開始滾動特效，不等後端回傳
+        const fallbackPool = buildFallbackPool(activeSong);
+        let ticks = 0;
+        const minTicks = 18; // 至少滾動約 1.4 秒
+        let apiResult = null;
+        let apiError = null;
+        let apiDone = false;
 
-          if (res.empty) {
-            slotBox.className = "slot-box empty-alert";
-            slotName.textContent = "⚡ 0 人投票！啟動【現場搶答送禮】！";
-            btn.disabled = false;
-            btn.textContent = "關閉視窗";
-            btn.onclick = closeDrawModal;
-            return;
-          }
+        callApi({ action: "draw", songId: activeSong.id, pin: adminPin })
+          .then(function(res) {
+            apiResult = res;
+            apiDone = true;
+          })
+          .catch(function(err) {
+            apiError = err;
+            apiDone = true;
+          });
 
-          const pool = res.pool && res.pool.length > 0
-            ? res.pool
-            : [res.winner.table + " " + res.winner.name];
-          let ticks = 0;
-          const totalTicks = 32;
-          if (rollTimer) clearInterval(rollTimer);
+        rollTimer = setInterval(function() {
+          const activePool = (apiResult && apiResult.pool && apiResult.pool.length > 0)
+            ? apiResult.pool
+            : fallbackPool;
+          slotName.textContent = activePool[Math.floor(Math.random() * activePool.length)];
+          ticks++;
 
-          rollTimer = setInterval(function() {
-            const randItem = pool[Math.floor(Math.random() * pool.length)];
-            slotName.textContent = randItem;
-            ticks++;
-            if (ticks >= totalTicks) {
-                clearInterval(rollTimer);
-                slotBox.className = "slot-box winner-reveal";
-                slotName.textContent = "🎉 " + res.winner.table + " " + res.winner.name + " 🎉";
-                btn.disabled = false;
-                btn.textContent = "再抽一位（或點右上角關閉）";
+          // 滾滿基本圈數且後端已回傳，就立刻收尾定格
+          if (ticks >= minTicks && apiDone) {
+            clearInterval(rollTimer);
+            rollTimer = null;
 
-                // 開獎揭曉當下，立即同步寫入下方已開獎狀態列
-                if (statsData) {
-                  if (!statsData.winners) statsData.winners = [];
-                  statsData.winners.push({
-                    songId: res.songId,
-                    songTitle: res.songTitle,
-                    table: res.winner.table,
-                    name: res.winner.name
-                  });
-                  if (statsData.songs) {
-                    for (let i = 0; i < statsData.songs.length; i++) {
-                      if (String(statsData.songs[i].id) === String(res.songId)) {
-                        if (!statsData.songs[i].winners) statsData.songs[i].winners = [];
-                        statsData.songs[i].winners.push(res.winner.table + " " + res.winner.name);
-                        break;
-                      }
-                    }
-                  }
-                  renderStage(statsData);
-                }
+            if (apiError) {
+              slotName.textContent = "系統錯誤：" + apiError.message;
+              btn.disabled = false;
+              btn.textContent = "重試開獎";
+              return;
             }
-          }, 80);
-        } catch (err) {
-          slotName.textContent = "系統錯誤：" + err.message;
-          btn.disabled = false;
-          btn.textContent = "重試開獎";
-        }
+
+            if (!apiResult || !apiResult.success) {
+              slotName.textContent = (apiResult && apiResult.message) || "開獎失敗";
+              btn.disabled = false;
+              btn.textContent = "重試開獎";
+              return;
+            }
+
+            if (apiResult.empty) {
+              slotBox.className = "slot-box empty-alert";
+              slotName.textContent = "⚡ 0 人下注！啟動【現場搶答送禮】！";
+              btn.disabled = false;
+              btn.textContent = "關閉視窗";
+              btn.onclick = closeDrawModal;
+              return;
+            }
+
+            slotBox.className = "slot-box winner-reveal";
+            slotName.textContent = "🎉 " + apiResult.winner.table + " " + apiResult.winner.name + " 🎉";
+            btn.disabled = false;
+            btn.textContent = "再抽一位（或點右上角關閉）";
+
+            if (statsData) {
+              if (!statsData.winners) statsData.winners = [];
+              statsData.winners.push({
+                songId: apiResult.songId,
+                songTitle: apiResult.songTitle,
+                table: apiResult.winner.table,
+                name: apiResult.winner.name
+              });
+              if (statsData.songs) {
+                for (let i = 0; i < statsData.songs.length; i++) {
+                  if (String(statsData.songs[i].id) === String(apiResult.songId)) {
+                    if (!statsData.songs[i].winners) statsData.songs[i].winners = [];
+                    statsData.songs[i].winners.push(apiResult.winner.table + " " + apiResult.winner.name);
+                    break;
+                  }
+                }
+              }
+              renderStage(statsData);
+            }
+          }
+        }, 75);
       });
     }
 
