@@ -165,7 +165,7 @@
         <span id="statusBadge" class="badge open">讀取中...</span>
         <span id="totalVotes" style="margin-left:8px; color:var(--gold-bright); font-weight:700;">總票數：-</span>
       </div>
-      <button class="refresh-btn" onclick="loadStats()">↻ 更新戰況</button>
+      <button class="refresh-btn" onclick="manualRefresh(this)">↻ 更新戰況</button>
     </div>
 
     <div class="rule-tip">
@@ -397,6 +397,23 @@
         loadStats();
       }
     }, 35000);
+    async function manualRefresh(btn) {
+      if (btn.disabled) return;
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ 更新中...";
+      try {
+        await loadStats();
+        btn.textContent = "✓ 已更新";
+        setTimeout(function() {
+          btn.textContent = originalText;
+          btn.disabled = false;
+        }, 1000);
+      } catch (err) {
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }
+    }
   </script>
 </body>
 </html>
