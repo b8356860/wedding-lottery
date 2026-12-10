@@ -40,6 +40,18 @@
       background: rgba(16, 32, 70, 0.85); border: 1px solid rgba(230, 198, 135, 0.4);
       font-size: 20px; font-weight: 800; color: var(--gold-bright);
     }
+    .carryover-pill {
+      display: none;
+      padding: 10px 18px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(255, 159, 67, 0.25), rgba(230, 198, 135, 0.28));
+      border: 2px solid #ff9f43;
+      font-size: 18px; font-weight: 900; color: #ffe0b2;
+      box-shadow: 0 0 18px rgba(255, 159, 67, 0.4);
+      cursor: pointer; transition: transform 0.15s;
+    }
+    .carryover-pill.show { display: inline-flex; align-items: center; gap: 6px; }
+    .carryover-pill:hover { transform: scale(1.03); }
+
     .lock-btn { padding: 11px 20px; border-radius: 12px; font-size: 17px; font-weight: 800; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
     .lock-btn.open { background: rgba(76, 217, 100, 0.18); border-color: #5ee675; color: #8fff9f; }
     .lock-btn.locked { background: rgba(255, 92, 92, 0.22); border-color: #ff6b6b; color: #ffb3b3; }
@@ -99,7 +111,7 @@
     .overlay.show { display: flex; }
 
     .modal-card {
-      width: 90%; max-width: 820px;
+      width: 90%; max-width: 860px;
       background: linear-gradient(160deg, #10214a 0%, #071026 100%);
       border: 2px solid var(--gold); border-radius: 24px; padding: 36px 40px;
       text-align: center; box-shadow: 0 0 60px rgba(230, 198, 135, 0.28); position: relative;
@@ -113,11 +125,23 @@
     .draw-sub { font-size: 20px; color: var(--text-sub); margin-bottom: 28px; }
 
     .slot-box {
-      min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
       border-radius: 18px; background: rgba(4, 10, 26, 0.85);
       border: 2px solid rgba(92, 225, 255, 0.4); padding: 24px; margin-bottom: 28px;
     }
-    .slot-name { font-size: 58px; font-weight: 900; letter-spacing: 3px; color: #fff; }
+    .slot-name { font-size: 58px; font-weight: 900; letter-spacing: 3px; color: #fff; width: 100%; }
+    .slot-sub { font-size: 22px; font-weight: 700; color: #ffd180; letter-spacing: 1px; margin-top: 8px; }
+
+    .multi-winner-list {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%;
+    }
+    .multi-winner-item {
+      padding: 12px 24px; border-radius: 14px;
+      background: rgba(230, 198, 135, 0.16); border: 1.5px solid var(--gold-bright);
+      font-size: 38px; font-weight: 900; color: var(--gold-bright);
+      text-shadow: 0 0 20px rgba(255, 232, 179, 0.75);
+    }
+
     .slot-box.winner-reveal {
       border-color: var(--gold-bright);
       background: radial-gradient(circle, rgba(230, 198, 135, 0.22) 0%, rgba(4, 10, 26, 0.92) 75%);
@@ -134,6 +158,10 @@
       border: none; border-radius: 14px; color: #071026;
       background: linear-gradient(135deg, #ffe8b3 0%, #d4af5f 100%);
       box-shadow: 0 6px 26px rgba(230, 198, 135, 0.45); cursor: pointer;
+    }
+    .action-btn.carryover-btn {
+      background: linear-gradient(135deg, #ffd180 0%, #ff9f43 100%);
+      box-shadow: 0 6px 26px rgba(255, 159, 67, 0.45);
     }
     .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -153,6 +181,7 @@
       <p>🎵 盲猜歌單即時戰況 EQ・點擊正在演唱的歌曲即可開獎</p>
     </div>
     <div class="controls">
+      <div id="carryoverPill" class="carryover-pill" title="點擊可重置累積名額" onclick="requestResetCarryover()"></div>
       <div id="totalPill" class="stat-pill">總票數：- 票</div>
       <button id="lockBtn" class="lock-btn open" onclick="requestToggleLock()">🟢 開放投票中（點擊封箱）</button>
     </div>
@@ -190,14 +219,53 @@
   </div>
 
   <script>
-    // ★ 請將下方替換成你 GAS 部署的 /exec 網址
+    // ★ GAS 部署的 /exec 網址
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbybrRy2zORHFNm4yH-VFhfEWOwiQ43bCFMtQLJiHnhglKKnKOSSpUQSW5e6ozobapNz/exec";
+    const CARRYOVER_STORAGE_KEY = "wedding_lottery_carryover";
 
     let statsData = null;
     let adminPin = "";
     let pendingAction = null;
     let activeSong = null;
     let rollTimer = null;
+    let carryoverCount = loadCarryover();
+
+    function loadCarryover() {
+      try {
+        const saved = parseInt(localStorage.getItem(CARRYOVER_STORAGE_KEY) || "0", 10);
+        return isNaN(saved) || saved < 0 ? 0 : saved;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function setCarryover(val) {
+      carryoverCount = Math.max(0, parseInt(val || 0, 10));
+      try {
+        localStorage.setItem(CARRYOVER_STORAGE_KEY, String(carryoverCount));
+      } catch (e) {}
+      renderCarryoverPill();
+    }
+
+    function renderCarryoverPill() {
+      const pill = document.getElementById("carryoverPill");
+      if (carryoverCount > 0) {
+        pill.textContent = "🔥 累積 +" + carryoverCount + "（下輪抽 " + (1 + carryoverCount) + " 位）";
+        pill.classList.add("show");
+      } else {
+        pill.textContent = "";
+        pill.classList.remove("show");
+      }
+    }
+
+    function requestResetCarryover() {
+      if (carryoverCount <= 0) return;
+      requireAdmin(function() {
+        if (confirm("目前累積名額為 +" + carryoverCount + "（下輪將抽 " + (1 + carryoverCount) + " 位）。\n確定要將累積名額歸零嗎？")) {
+          setCarryover(0);
+        }
+      });
+    }
 
     async function callApi(params) {
       const qs = new URLSearchParams(params);
@@ -239,15 +307,8 @@
     function renderStage(data) {
       statsData = data;
       document.getElementById("totalPill").textContent = "總票數：" + data.totalBets + " 票";
-
-      const lockBtn = document.getElementById("lockBtn");
-      if (data.isLocked) {
-        lockBtn.className = "lock-btn locked";
-        lockBtn.textContent = "🔒 已封箱截止（點擊重開）";
-      } else {
-        lockBtn.className = "lock-btn open";
-        lockBtn.textContent = "🟢 開放投票中（點擊封箱）";
-      }
+      renderCarryoverPill();
+      updateLockButton(data.isLocked);
 
       let maxVotes = 1;
       for (let i = 0; i < data.songs.length; i++) {
@@ -351,36 +412,84 @@
       });
     }
 
+    function getEligibleCount(song) {
+      if (!song) return 0;
+      if (Array.isArray(song.candidates)) return song.candidates.length;
+      return song.count || 0;
+    }
+
     function openDrawModal(song) {
       activeSong = song;
+      const targetCount = 1 + carryoverCount;
+      const eligibleCount = getEligibleCount(song);
+
       document.getElementById("drawSongTitle").textContent = song.id + ". " + song.title;
       const prefix = song.artist ? song.artist + " ｜ " : "";
-      document.getElementById("drawSongSub").textContent = prefix + "本曲共 " + song.count + " 人投票";
+      const carryoverNote = carryoverCount > 0 ? " ｜ 🔥 本輪含累積共抽 " + targetCount + " 位" : "";
+      document.getElementById("drawSongSub").textContent =
+        prefix + "本曲共 " + song.count + " 人投票" + carryoverNote;
 
       const slotBox = document.getElementById("slotBox");
       const slotName = document.getElementById("slotName");
       const btn = document.getElementById("startDrawBtn");
+      btn.className = "action-btn";
 
-      // ★ 新增：未封箱時鎖住開獎按鈕並顯示提醒
+      // 未封箱時鎖住開獎按鈕並顯示提醒
       if (!statsData || !statsData.isLocked) {
         slotBox.className = "slot-box empty-alert";
         slotName.textContent = "🔒 尚未封箱，請先點右上角封箱後再開獎";
         btn.disabled = true;
         btn.onclick = null;
         btn.textContent = "🔒 尚未封箱截止";
+      } else if (eligibleCount === 0) {
+        // 無人投票（或投票者皆已中獎）➔ 累計至下一輪
+        slotBox.className = "slot-box empty-alert";
+        slotName.textContent = song.count === 0 ? "⚡ 本曲 0 人投票" : "⚡ 本曲投票者皆已中獎";
+        btn.disabled = false;
+        btn.className = "action-btn carryover-btn";
+        btn.textContent = "此曲無人投票，名額累計至下一輪";
+        btn.onclick = executeCarryover;
       } else {
         slotBox.className = "slot-box";
-        slotName.textContent = song.count === 0 ? "⚡ 本曲 0 人投票" : "準備抽獎 ✨";
+        slotName.textContent = carryoverCount > 0
+          ? "準備抽獎 ✨（本輪抽出 " + targetCount + " 位）"
+          : "準備抽獎 ✨";
         btn.disabled = false;
         btn.onclick = executeDraw;
-        btn.textContent = song.count === 0 ? "⚡ 顯示搶答送禮提示" : "🎰 現場隨機抽 1 位幸運兒";
+        btn.textContent = carryoverCount > 0
+          ? "🔥 現場隨機抽 " + targetCount + " 位幸運兒（含累積 +" + carryoverCount + "）"
+          : "🎰 現場隨機抽 1 位幸運兒";
       }
 
       document.getElementById("drawOverlay").classList.add("show");
     }
 
+    function executeCarryover() {
+      requireAdmin(function() {
+        const slotBox = document.getElementById("slotBox");
+        const slotName = document.getElementById("slotName");
+        const btn = document.getElementById("startDrawBtn");
+
+        setCarryover(carryoverCount + 1);
+        const nextTotal = 1 + carryoverCount;
+
+        slotBox.className = "slot-box empty-alert";
+        slotName.innerHTML =
+          '🔥 名額已累計至下一輪！' +
+          '<div class="slot-sub">下一首有票歌曲將一次抽出 ' + nextTotal + ' 位幸運兒</div>';
+
+        btn.disabled = false;
+        btn.className = "action-btn";
+        btn.textContent = "關閉";
+        btn.onclick = closeDrawModal;
+      });
+    }
+
     function closeDrawModal() {
-      if (rollTimer) clearInterval(rollTimer);
+      if (rollTimer) {
+        clearInterval(rollTimer);
+        rollTimer = null;
+      }
       document.getElementById("drawOverlay").classList.remove("show");
       loadStageStats();
     }
@@ -399,15 +508,21 @@
         const slotName = document.getElementById("slotName");
 
         if (rollTimer) clearInterval(rollTimer);
+        const targetCount = 1 + carryoverCount;
+
         btn.disabled = true;
-        btn.textContent = "🎰 命運轉盤轉動中...";
+        btn.className = "action-btn";
+        btn.textContent = targetCount > 1
+          ? "🎰 命運轉盤轉動中（預計抽出 " + targetCount + " 位）..."
+          : "🎰 命運轉盤轉動中...";
         slotBox.className = "slot-box";
 
         const hasPreloadedPool = activeSong && Array.isArray(activeSong.candidates) && activeSong.candidates.length > 0;
         let ticks = 0;
         let realRollTicks = 0;
         const minRealTicks = 14; // 拿到真實名單後，至少滾動真實姓名約 1 秒再定格
-        let apiResult = null;
+        let pickedWinners = [];
+        let realPool = [];
         let apiError = null;
         let apiDone = false;
 
@@ -415,15 +530,33 @@
           ? activeSong.candidates[0]
           : LOADING_PHRASES[0];
 
-        callApi({ action: "draw", songId: activeSong.id, pin: adminPin })
-          .then(function(res) {
-            apiResult = res;
-            apiDone = true;
-          })
-          .catch(function(err) {
+        // 依本輪應抽人數連續呼叫現有 GAS draw API（免改後端）
+        (async function runSequentialDraws() {
+          try {
+            for (let i = 0; i < targetCount; i++) {
+              const res = await callApi({ action: "draw", songId: activeSong.id, pin: adminPin });
+              if (!res || !res.success) {
+                throw new Error((res && res.message) || "開獎失敗");
+              }
+              if (realPool.length === 0 && res.pool && res.pool.length > 0) {
+                realPool = res.pool;
+              }
+              if (res.empty) {
+                break; // 該曲已無未中獎名單，提前結束
+              }
+              pickedWinners.push({
+                songId: res.songId,
+                songTitle: res.songTitle,
+                table: res.winner.table,
+                name: res.winner.name
+              });
+            }
+          } catch (err) {
             apiError = err;
+          } finally {
             apiDone = true;
-          });
+          }
+        })();
 
         rollTimer = setInterval(function() {
           ticks++;
@@ -433,75 +566,100 @@
             if (hasPreloadedPool) {
               slotName.textContent = activeSong.candidates[Math.floor(Math.random() * activeSong.candidates.length)];
             } else if (ticks % 6 === 0) {
-              // 每 0.45 秒切換一句提示，避免字閃太快看不清
               slotName.textContent = LOADING_PHRASES[Math.floor(ticks / 6) % LOADING_PHRASES.length];
             }
             return;
           }
 
-          // 階段二：後端已回傳，先處理錯誤或 0 人下注
-          if (apiError) {
+          // 階段二：後端已回傳，先處理錯誤或 0 人可抽
+          if (apiError && pickedWinners.length === 0) {
             clearInterval(rollTimer);
             rollTimer = null;
             slotName.textContent = "系統錯誤：" + apiError.message;
             btn.disabled = false;
             btn.textContent = "重試開獎";
+            btn.onclick = executeDraw;
             return;
           }
 
-          if (!apiResult || !apiResult.success) {
+          if (pickedWinners.length === 0) {
             clearInterval(rollTimer);
             rollTimer = null;
-            slotName.textContent = (apiResult && apiResult.message) || "開獎失敗";
-            btn.disabled = false;
-            btn.textContent = "重試開獎";
-            return;
-          }
-
-          if (apiResult.empty) {
-            clearInterval(rollTimer);
-            rollTimer = null;
+            setCarryover(carryoverCount + 1);
             slotBox.className = "slot-box empty-alert";
-            slotName.textContent = "⚡ 0 人投票！啟動【現場搶答送禮】！";
+            slotName.innerHTML =
+              '⚡ 本曲已無未中獎名單，名額累計至下一輪！' +
+              '<div class="slot-sub">下一首有票歌曲將一次抽出 ' + (1 + carryoverCount) + ' 位幸運兒</div>';
             btn.disabled = false;
             btn.textContent = "關閉";
             btn.onclick = closeDrawModal;
             return;
           }
 
-          // 階段三：用後端回傳的「真實下注名單」快速滾動約 1 秒再揭曉
-          const realPool = (apiResult.pool && apiResult.pool.length > 0)
-            ? apiResult.pool
-            : [apiResult.winner.table + " " + apiResult.winner.name];
+          // 階段三：用後端回傳的「真實投票名單」快速滾動約 1 秒再揭曉
+          const displayPool = realPool.length > 0
+            ? realPool
+            : pickedWinners.map(function(w) { return w.table + " " + w.name; });
 
           if (realRollTicks < minRealTicks) {
-            slotName.textContent = realPool[Math.floor(Math.random() * realPool.length)];
+            slotName.textContent = displayPool[Math.floor(Math.random() * displayPool.length)];
             realRollTicks++;
             return;
           }
 
-          // 階段四：正式定格揭曉
+          // 階段四：正式定格揭曉（並計算剩餘未抽完名額）
           clearInterval(rollTimer);
           rollTimer = null;
+
+          const remaining = targetCount - pickedWinners.length;
+          setCarryover(remaining);
+
           slotBox.className = "slot-box winner-reveal";
-          slotName.textContent = "🎉 " + apiResult.winner.table + " " + apiResult.winner.name + " 🎉";
+          if (pickedWinners.length === 1) {
+            const w = pickedWinners[0];
+            slotName.innerHTML =
+              "🎉 " + escapeHtml(w.table) + " " + escapeHtml(w.name) + " 🎉" +
+              (remaining > 0
+                ? '<div class="slot-sub">※ 本曲有效票數不足，尚餘 ' + remaining + ' 個名額繼續累計至下一輪！</div>'
+                : "");
+          } else {
+            let cardsHtml = '<div class="multi-winner-list">';
+            pickedWinners.forEach(function(w) {
+              cardsHtml +=
+                '<div class="multi-winner-item">🎉 ' +
+                escapeHtml(w.table) + " " + escapeHtml(w.name) +
+                '</div>';
+            });
+            cardsHtml += "</div>";
+            if (remaining > 0) {
+              cardsHtml +=
+                '<div class="slot-sub">※ 本曲有效票數不足，尚餘 ' + remaining + ' 個名額繼續累計至下一輪！</div>';
+            }
+            slotName.innerHTML = cardsHtml;
+          }
+
           btn.disabled = false;
           btn.textContent = "關閉";
           btn.onclick = closeDrawModal;
 
           if (statsData) {
             if (!statsData.winners) statsData.winners = [];
-            statsData.winners.push({
-              songId: apiResult.songId,
-              songTitle: apiResult.songTitle,
-              table: apiResult.winner.table,
-              name: apiResult.winner.name
+            pickedWinners.forEach(function(w) {
+              statsData.winners.push(w);
             });
             if (statsData.songs) {
               for (let i = 0; i < statsData.songs.length; i++) {
-                if (String(statsData.songs[i].id) === String(apiResult.songId)) {
+                if (String(statsData.songs[i].id) === String(activeSong.id)) {
                   if (!statsData.songs[i].winners) statsData.songs[i].winners = [];
-                  statsData.songs[i].winners.push(apiResult.winner.table + " " + apiResult.winner.name);
+                  pickedWinners.forEach(function(w) {
+                    const label = w.table + " " + w.name;
+                    statsData.songs[i].winners.push(label);
+                    if (Array.isArray(statsData.songs[i].candidates)) {
+                      statsData.songs[i].candidates = statsData.songs[i].candidates.filter(function(c) {
+                        return c !== label;
+                      });
+                    }
+                  });
                   break;
                 }
               }
@@ -518,6 +676,7 @@
       return div.innerHTML;
     }
 
+    renderCarryoverPill();
     loadStageStats();
     setInterval(function() {
       const isDrawing = document.getElementById("drawOverlay").classList.contains("show");
