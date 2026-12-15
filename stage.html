@@ -172,7 +172,8 @@
       color: #fff; margin: 16px 0; outline: none;
     }
     .pin-err { color: #ff8585; font-size: 14px; min-height: 20px; margin-bottom: 10px; }
-/* === 18:7 矮螢幕垂直高度自適應修正 === */
+
+    /* === 18:7 矮螢幕垂直高度自適應修正 === */
     @media (max-height: 850px) {
       body { padding: 12px 24px; }
       .topbar { padding-bottom: 10px; }
@@ -546,6 +547,26 @@
       "🎶 準備揭曉幸運得主..."
     ];
 
+    // 依獎池人數決定真實名單滾動圈數（每圈 75ms）
+    function getRollTicksByPoolSize(poolSize) {
+      if (poolSize <= 1) return 0;   // 1 人：不滾動
+      if (poolSize <= 3) return 8;   // 2~3 人：約 0.6 秒
+      if (poolSize <= 10) return 16; // 4~10 人：約 1.2 秒
+      if (poolSize <= 20) return 24; // 11~20 人：約 1.8 秒
+      return 34;                     // 21 人以上：約 2.5 秒
+    }
+
+    // 滾動時盡量避免連續兩次跳到同一個名字
+    function pickNextName(pool, lastName) {
+      if (!pool || pool.length === 0) return "";
+      if (pool.length === 1) return pool[0];
+      let next = pool[Math.floor(Math.random() * pool.length)];
+      if (next === lastName) {
+        next = pool[(pool.indexOf(next) + 1) % pool.length];
+      }
+      return next;
+    }
+
     function executeDraw() {
       requireAdmin(async function() {
         const btn = document.getElementById("startDrawBtn");
@@ -555,25 +576,46 @@
         if (rollTimer) clearInterval(rollTimer);
         const targetCount = 1 + carryoverCount;
 
+        const preloadedPool = (activeSong && Array.isArray(activeSong.candidates))
+          ? activeSong.candidates
+          : [];
+        const estimatedPoolSize = preloadedPool.length > 0
+          ? preloadedPool.length
+          : (activeSong ? (activeSong.count || 0) : 0);
+
+        // 1 人或「獎池人數 ≤ 應抽人數（人人有獎）」時不滾動
+        const skipPreRoll = estimatedPoolSize <= 1 || estimatedPoolSize <= targetCount;
+        const canPreRoll = !skipPreRoll && preloadedPool.length > 1;
+
         btn.disabled = true;
         btn.className = "action-btn";
-        btn.textContent = targetCount > 1
-          ? "🎰 命運轉盤轉動中（預計抽出 " + targetCount + " 位）..."
-          : "🎰 命運轉盤轉動中...";
+        if (skipPreRoll) {
+          btn.textContent = "✨ 鎖定幸運得主中...";
+        } else {
+          btn.textContent = targetCount > 1
+            ? "🎰 命運轉盤轉動中（預計抽出 " + targetCount + " 位）..."
+            : "🎰 命運轉盤轉動中...";
+        }
         slotBox.className = "slot-box";
 
-        const hasPreloadedPool = activeSong && Array.isArray(activeSong.candidates) && activeSong.candidates.length > 0;
         let ticks = 0;
         let realRollTicks = 0;
-        const minRealTicks = 14; // 拿到真實名單後，至少滾動真實姓名約 1 秒再定格
+        let lastShownName = "";
         let pickedWinners = [];
         let realPool = [];
         let apiError = null;
         let apiDone = false;
 
-        slotName.textContent = hasPreloadedPool
-          ? activeSong.candidates[0]
-          : LOADING_PHRASES[0];
+        if (skipPreRoll) {
+          slotName.textContent = estimatedPoolSize <= 1
+            ? "✨ 鎖定唯一幸運得主中..."
+            : "✨ 鎖定幸運得主中...";
+        } else if (canPreRoll) {
+          lastShownName = preloadedPool[0];
+          slotName.textContent = lastShownName;
+        } else {
+          slotName.textContent = LOADING_PHRASES[0];
+        }
 
         // 依本輪應抽人數連續呼叫現有 GAS draw API（免改後端）
         (async function runSequentialDraws() {
@@ -608,8 +650,13 @@
 
           // 階段一：還在等後端回傳
           if (!apiDone) {
-            if (hasPreloadedPool) {
-              slotName.textContent = activeSong.candidates[Math.floor(Math.random() * activeSong.candidates.length)];
+            if (skipPreRoll) {
+              // 1 人或人人有獎時維持靜態文字，不滾動姓名
+              return;
+            }
+            if (canPreRoll) {
+              lastShownName = pickNextName(preloadedPool, lastShownName);
+              slotName.textContent = lastShownName;
             } else if (ticks % 6 === 0) {
               slotName.textContent = LOADING_PHRASES[Math.floor(ticks / 6) % LOADING_PHRASES.length];
             }
@@ -641,13 +688,18 @@
             return;
           }
 
-          // 階段三：用後端回傳的「真實投票名單」快速滾動約 1 秒再揭曉
+          // 階段三：依「實際有效獎池人數」決定是否滾動與滾動時間
           const displayPool = realPool.length > 0
             ? realPool
             : pickedWinners.map(function(w) { return w.table + " " + w.name; });
 
-          if (realRollTicks < minRealTicks) {
-            slotName.textContent = displayPool[Math.floor(Math.random() * displayPool.length)];
+          const targetRealTicks = (displayPool.length <= 1 || displayPool.length <= targetCount)
+            ? 0
+            : getRollTicksByPoolSize(displayPool.length);
+
+          if (targetRealTicks > 0 && realRollTicks < targetRealTicks) {
+            lastShownName = pickNextName(displayPool, lastShownName);
+            slotName.textContent = lastShownName;
             realRollTicks++;
             return;
           }
@@ -730,7 +782,8 @@
         loadStageStats();
       }
     }, 6000);
-// 快捷鍵 Shift + W：即時切換「小原 18:7 橫向拉扁反向補償」
+
+    // 快捷鍵 Shift + W：即時切換「小原 18:7 橫向拉扁反向補償」
     document.addEventListener("keydown", function(e) {
       if (e.shiftKey && (e.key === "W" || e.key === "w")) {
         document.body.classList.toggle("stretch-fix");
