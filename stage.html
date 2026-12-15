@@ -181,9 +181,16 @@
       .eq-stage { padding: 14px 4px 6px; }
       .eq-bar-wrap { min-height: 50px; }
       .eq-label {
-        height: 86px;
+        height: 92px;                /* 單行約可放 6 個中文字 */
+        writing-mode: vertical-rl;
+        text-orientation: mixed;     /* 中文維持直立，英文自動橫轉省一半高度 */
+        white-space: normal;         /* 超過 6 字時自動換到左邊第二行 */
+        overflow: hidden;
+        text-overflow: clip;         /* 移除刪節號 */
         font-size: 14px;
-        letter-spacing: 1px;
+        line-height: 1.2;            /* 雙行直書的左右間距 */
+        letter-spacing: 0.5px;
+        text-align: left;            /* 直書模式下 left 代表統一從上方齊頭 */
       }
       .winner-footer {
         margin-top: 6px;
