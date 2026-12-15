@@ -172,6 +172,44 @@
       color: #fff; margin: 16px 0; outline: none;
     }
     .pin-err { color: #ff8585; font-size: 14px; min-height: 20px; margin-bottom: 10px; }
+/* === 18:7 矮螢幕垂直高度自適應修正 === */
+    @media (max-height: 850px) {
+      body { padding: 12px 24px; }
+      .topbar { padding-bottom: 10px; }
+      .brand h1 { font-size: 26px; }
+      .brand p { font-size: 14px; }
+      .eq-stage { padding: 14px 4px 6px; }
+      .eq-bar-wrap { min-height: 50px; }
+      .eq-label {
+        height: 86px;
+        font-size: 14px;
+        letter-spacing: 1px;
+      }
+      .winner-footer {
+        margin-top: 6px;
+        padding: 8px 14px;
+        font-size: 14px;
+      }
+      /* 開獎彈窗壓縮高度並防溢位 */
+      .modal-card {
+        padding: 22px 32px;
+        max-height: 92vh;
+        overflow-y: auto;
+      }
+      .draw-song-title { font-size: 36px; margin-bottom: 6px; }
+      .draw-sub { font-size: 17px; margin-bottom: 16px; }
+      .slot-box { min-height: 110px; padding: 16px; margin-bottom: 18px; }
+      .slot-name { font-size: 46px; }
+      .action-btn { padding: 12px 36px; font-size: 20px; }
+    }
+
+    /* === 小原 18:7 強制拉扁反向補償模式（按 Shift + W 切換） === */
+    html { overflow: hidden; }
+    body.stretch-fix {
+      width: 144.64vw;
+      transform: scaleX(0.6914);
+      transform-origin: top left;
+    }
   </style>
 </head>
 <body>
@@ -685,6 +723,12 @@
         loadStageStats();
       }
     }, 6000);
+// 快捷鍵 Shift + W：即時切換「小原 18:7 橫向拉扁反向補償」
+    document.addEventListener("keydown", function(e) {
+      if (e.shiftKey && (e.key === "W" || e.key === "w")) {
+        document.body.classList.toggle("stretch-fix");
+      }
+    });
   </script>
 </body>
 </html>
