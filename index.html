@@ -191,9 +191,9 @@
 
       <div id="formArea">
         <div class="form-group">
-          <label for="tableSelect">您的桌次（嘉義小原旗艦館）</label>
+          <label for="tableSelect">您的桌名</label>
           <select id="tableSelect" class="form-control">
-            <option value="">請選擇桌次</option>
+            <option value="">請選擇桌名</option>
             <option value="主桌">主桌</option>
           </select>
         </div>
@@ -223,17 +223,41 @@
     let selectedSong = null;
 
     (function initTables() {
-      const sel = document.getElementById("tableSelect");
-      for (let i = 1; i <= 23; i++) {
+      const TABLE_NAMES = [
+        "主桌",
+        "最溫暖的娘家人",
+        "最給力的娘家人",
+        "男方親友-壹",
+        "男方親友-貳",
+        "男方親友-參",
+        "男方親友-伍",
+        "男方親友-陸",
+        "蕭家-壹",
+        "蕭家-貳",
+        "蕭家-參",
+        "曾家好運",
+        "曾家幸福",
+        "嘉友喜事",
+        "守著微笑守著你",
+        "就要羽你在一起",
+        "師大大獅",
+        "平維與N個快樂夥伴",
+        "每到夏天我要去海邊",
+        "海邊有個漂亮高雄妹",
+        "畢旅小夥伴",
+        "都可以約啦",
+        "鈺見廷婷",
+        "開讚啦!! SP Lab"
+      ];
+    
+      const sel = document.getElementById("tableSelect"); // 請確認引號內的 ID 與你原本那行一致
+      sel.innerHTML = '<option value="">請選擇您的桌名</option>';
+      TABLE_NAMES.forEach(function(name) {
         const opt = document.createElement("option");
-        opt.value = "第 " + i + " 桌";
-        opt.textContent = "第 " + i + " 桌";
+        opt.value = name;
+        opt.textContent = name;
         sel.appendChild(opt);
-      }
-      try {
-        const savedTable = localStorage.getItem("wedding_bet_table");
-        if (savedTable) sel.value = savedTable;
-      } catch (e) {}
+      });
     })();
 
     async function callApi(params) {
@@ -342,7 +366,7 @@
 
       if (!table) {
         msgBox.className = "msg-box error";
-        msgBox.textContent = "請先選擇您的「桌次」喔！";
+        msgBox.textContent = "請先選擇您的「桌名」喔！";
         return;
       }
       if (!name) {
